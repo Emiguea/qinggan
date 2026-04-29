@@ -1,4 +1,5 @@
 import os
+import secrets
 import jieba
 import sqlite3
 import pandas as pd
@@ -13,8 +14,28 @@ from sklearn.metrics import classification_report
 import joblib
 import re
 
+def get_secret_key():
+    env_key = os.environ.get('SECRET_KEY')
+    if env_key:
+        return env_key
+    
+    env_path = os.path.join(os.path.dirname(__file__), '.env')
+    if os.path.exists(env_path):
+        with open(env_path, 'r', encoding='utf-8') as f:
+            for line in f:
+                line = line.strip()
+                if line and not line.startswith('#') and '=' in line:
+                    key, value = line.split('=', 1)
+                    if key.strip() == 'SECRET_KEY':
+                        return value.strip().strip('"\'')
+    
+    generated_key = secrets.token_hex(32)
+    print(f"\n[警告] 未找到 SECRET_KEY，已自动生成临时密钥")
+    print(f"[提示] 建议在 .env 文件中设置 SECRET_KEY={generated_key}")
+    return generated_key
+
 app = Flask(__name__)
-app.config['SECRET_KEY'] = 'sentiment-analysis-2024'
+app.config['SECRET_KEY'] = get_secret_key()
 app.config['DATABASE'] = os.path.join(os.path.dirname(__file__), 'sentiment.db')
 app.config['MODEL_PATH'] = os.path.join(os.path.dirname(__file__), 'models', 'sentiment_model.pkl')
 app.config['STOPWORDS_PATH'] = os.path.join(os.path.dirname(__file__), 'data', 'stopwords.txt')
