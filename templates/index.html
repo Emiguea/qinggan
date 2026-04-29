@@ -1,0 +1,1556 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>新闻情感分析系统</title>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            transition: transform 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .stat-card .value {
+            font-size: 2.5rem;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .stat-card .label {
+            color: #666;
+            font-size: 0.9rem;
+        }
+
+        .stat-card.positive .value {
+            color: #10b981;
+        }
+
+        .stat-card.negative .value {
+            color: #ef4444;
+        }
+
+        .stat-card.total .value {
+            color: #6366f1;
+        }
+
+        .stat-card.confidence .value {
+            color: #f59e0b;
+        }
+
+        .charts-container {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .chart-box {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+
+        .chart-box h3 {
+            margin-bottom: 15px;
+            color: #333;
+            font-size: 1.1rem;
+            border-bottom: 2px solid #6366f1;
+            padding-bottom: 10px;
+        }
+
+        #pieChart {
+            height: 350px;
+        }
+
+        #timelineChart {
+            height: 350px;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .tab-btn {
+            padding: 12px 25px;
+            border: none;
+            background: white;
+            color: #666;
+            font-size: 0.95rem;
+            cursor: pointer;
+            border-radius: 25px;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .tab-btn:hover {
+            background: #6366f1;
+            color: white;
+        }
+
+        .tab-btn.active {
+            background: #6366f1;
+            color: white;
+        }
+
+        .tab-content {
+            display: none;
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 600;
+        }
+
+        .form-group input[type="text"],
+        .form-group input[type="date"],
+        .form-group textarea,
+        .form-group select {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e5e7eb;
+            border-radius: 10px;
+            font-size: 0.95rem;
+            transition: border-color 0.3s ease;
+            font-family: inherit;
+        }
+
+        .form-group input:focus,
+        .form-group textarea:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #6366f1;
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 120px;
+        }
+
+        .btn {
+            padding: 12px 30px;
+            border: none;
+            border-radius: 25px;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(99, 102, 241, 0.4);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: white;
+        }
+
+        .btn-success:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(16, 185, 129, 0.4);
+        }
+
+        .btn-warning {
+            background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+            color: white;
+        }
+
+        .btn-warning:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(245, 158, 11, 0.4);
+        }
+
+        .result-box {
+            margin-top: 20px;
+            padding: 20px;
+            border-radius: 10px;
+            display: none;
+        }
+
+        .result-box.positive {
+            background: #ecfdf5;
+            border: 2px solid #10b981;
+        }
+
+        .result-box.negative {
+            background: #fef2f2;
+            border: 2px solid #ef4444;
+        }
+
+        .result-box h4 {
+            margin-bottom: 15px;
+            font-size: 1.1rem;
+        }
+
+        .result-box.positive h4 {
+            color: #10b981;
+        }
+
+        .result-box.negative h4 {
+            color: #ef4444;
+        }
+
+        .confidence-bar {
+            height: 10px;
+            background: #e5e7eb;
+            border-radius: 5px;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+
+        .confidence-bar .fill {
+            height: 100%;
+            border-radius: 5px;
+            transition: width 0.5s ease;
+        }
+
+        .result-box.positive .confidence-bar .fill {
+            background: linear-gradient(90deg, #10b981, #059669);
+        }
+
+        .result-box.negative .confidence-bar .fill {
+            background: linear-gradient(90deg, #ef4444, #dc2626);
+        }
+
+        .batch-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        .batch-table th,
+        .batch-table td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        .batch-table th {
+            background: #f8fafc;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .batch-table tr:hover {
+            background: #f8fafc;
+        }
+
+        .sentiment-badge {
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .sentiment-badge.positive {
+            background: #d1fae5;
+            color: #059669;
+        }
+
+        .sentiment-badge.negative {
+            background: #fee2e2;
+            color: #dc2626;
+        }
+
+        .file-upload {
+            border: 2px dashed #d1d5db;
+            border-radius: 10px;
+            padding: 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .file-upload:hover {
+            border-color: #6366f1;
+            background: #f8fafc;
+        }
+
+        .file-upload.dragover {
+            border-color: #6366f1;
+            background: #eef2ff;
+        }
+
+        .file-upload-icon {
+            font-size: 3rem;
+            color: #9ca3af;
+            margin-bottom: 15px;
+        }
+
+        .file-upload p {
+            color: #6b7280;
+            font-size: 0.95rem;
+        }
+
+        .file-upload input {
+            display: none;
+        }
+
+        .pagination {
+            display: flex;
+            justify-content: center;
+            gap: 5px;
+            margin-top: 20px;
+        }
+
+        .pagination button {
+            padding: 8px 12px;
+            border: 1px solid #e5e7eb;
+            background: white;
+            cursor: pointer;
+            border-radius: 5px;
+            transition: all 0.3s ease;
+        }
+
+        .pagination button:hover {
+            background: #6366f1;
+            color: white;
+            border-color: #6366f1;
+        }
+
+        .pagination button.active {
+            background: #6366f1;
+            color: white;
+            border-color: #6366f1;
+        }
+
+        .pagination button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .filter-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #6366f1;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            max-width: 600px;
+            max-height: 80vh;
+            overflow-y: auto;
+            width: 90%;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .modal-header h3 {
+            color: #333;
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: #999;
+        }
+
+        .keywords-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .keyword-list {
+            background: #f8fafc;
+            border-radius: 10px;
+            padding: 15px;
+        }
+
+        .keyword-list h4 {
+            margin-bottom: 10px;
+            font-size: 1rem;
+        }
+
+        .keyword-list.positive h4 {
+            color: #10b981;
+        }
+
+        .keyword-list.negative h4 {
+            color: #ef4444;
+        }
+
+        .keyword-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #e5e7eb;
+            font-size: 0.9rem;
+        }
+
+        .keyword-item:last-child {
+            border-bottom: none;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #9ca3af;
+        }
+
+        .empty-state-icon {
+            font-size: 3rem;
+            margin-bottom: 15px;
+        }
+
+        .batch-summary {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .summary-card {
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .summary-card.total {
+            background: #eef2ff;
+            color: #6366f1;
+        }
+
+        .summary-card.positive {
+            background: #ecfdf5;
+            color: #10b981;
+        }
+
+        .summary-card.negative {
+            background: #fef2f2;
+            color: #ef4444;
+        }
+
+        .summary-card .num {
+            font-size: 1.5rem;
+            font-weight: bold;
+        }
+
+        @media (max-width: 1200px) {
+            .dashboard {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            .charts-container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .dashboard {
+                grid-template-columns: 1fr;
+            }
+            header h1 {
+                font-size: 1.8rem;
+            }
+            .tabs {
+                flex-direction: column;
+            }
+            .keywords-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>📰 新闻情感分析系统</h1>
+            <p>基于 TF-IDF + 朴素贝叶斯的中文情感二分类 | 课设演示专用</p>
+        </header>
+
+        <div class="dashboard">
+            <div class="stat-card total">
+                <div class="value" id="totalCount">0</div>
+                <div class="label">分析总数</div>
+            </div>
+            <div class="stat-card positive">
+                <div class="value" id="positiveCount">0</div>
+                <div class="label">正面情感</div>
+            </div>
+            <div class="stat-card negative">
+                <div class="value" id="negativeCount">0</div>
+                <div class="label">负面情感</div>
+            </div>
+            <div class="stat-card confidence">
+                <div class="value" id="avgConfidence">0%</div>
+                <div class="label">平均置信度</div>
+            </div>
+        </div>
+
+        <div class="charts-container">
+            <div class="chart-box">
+                <h3>情感占比分布</h3>
+                <div id="pieChart"></div>
+            </div>
+            <div class="chart-box">
+                <h3>情感时序趋势</h3>
+                <div id="timelineChart"></div>
+            </div>
+        </div>
+
+        <div class="tabs">
+            <button class="tab-btn active" data-tab="single">单条预测</button>
+            <button class="tab-btn" data-tab="batch">批量预测</button>
+            <button class="tab-btn" data-tab="import">CSV导入</button>
+            <button class="tab-btn" data-tab="history">历史数据</button>
+            <button class="tab-btn" data-tab="model">模型信息</button>
+        </div>
+
+        <div class="tab-content active" id="singleTab">
+            <h3 style="margin-bottom: 20px; color: #333;">单条新闻情感分析</h3>
+            <div class="form-group">
+                <label for="singleTitle">新闻标题</label>
+                <input type="text" id="singleTitle" placeholder="请输入新闻标题（可选）">
+            </div>
+            <div class="form-group">
+                <label for="singleContent">新闻内容 *</label>
+                <textarea id="singleContent" placeholder="请输入新闻正文内容..."></textarea>
+            </div>
+            <div class="form-group" style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                <div>
+                    <label for="singleSource">来源</label>
+                    <input type="text" id="singleSource" placeholder="如：新华网、人民网">
+                </div>
+                <div>
+                    <label for="singleDate">发布日期</label>
+                    <input type="date" id="singleDate">
+                </div>
+            </div>
+            <div class="form-group">
+                <label style="display: flex; align-items: center; gap: 8px;">
+                    <input type="checkbox" id="saveToDb" checked style="width: auto;">
+                    保存分析结果到数据库
+                </label>
+            </div>
+            <button class="btn btn-primary" onclick="predictSingle()">开始分析</button>
+
+            <div class="result-box" id="singleResult">
+                <h4 id="singleResultTitle">分析结果</h4>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 15px;">
+                    <div>
+                        <strong>情感倾向：</strong>
+                        <span id="singleSentiment" class="sentiment-badge">待分析</span>
+                    </div>
+                    <div>
+                        <strong>置信度：</strong>
+                        <span id="singleConfidence">0%</span>
+                    </div>
+                </div>
+                <div class="confidence-bar">
+                    <div class="fill" id="singleConfidenceBar" style="width: 0%;"></div>
+                </div>
+                <div style="margin-top: 15px;">
+                    <strong>分词结果：</strong>
+                    <p id="singleProcessed" style="margin-top: 8px; color: #666; font-size: 0.9rem; line-height: 1.6;"></p>
+                </div>
+            </div>
+        </div>
+
+        <div class="tab-content" id="batchTab">
+            <h3 style="margin-bottom: 20px; color: #333;">批量新闻情感分析</h3>
+            <div class="form-group">
+                <label>新闻列表（每行一条，格式：标题|内容|来源|日期，内容为必填项）</label>
+                <textarea id="batchInput" rows="8" placeholder="示例：
+公司业绩大增，营收创新高|本季度公司营收同比增长50%...|证券时报|2024-01-15
+股价暴跌，投资者损失惨重|今日股价跌停，市值蒸发百亿...|财经网|2024-01-16
+新产品发布，市场反响热烈|新品发布会吸引众多关注...|科技日报|2024-01-17"></textarea>
+            </div>
+            <div class="form-group">
+                <label style="display: flex; align-items: center; gap: 8px;">
+                    <input type="checkbox" id="batchSaveToDb" checked style="width: auto;">
+                    保存分析结果到数据库
+                </label>
+            </div>
+            <button class="btn btn-primary" onclick="predictBatch()">批量分析</button>
+
+            <div id="batchResult" style="display: none;">
+                <div class="batch-summary" style="margin-top: 20px;">
+                    <div class="summary-card total">
+                        <div class="num" id="batchTotal">0</div>
+                        <div>总条数</div>
+                    </div>
+                    <div class="summary-card positive">
+                        <div class="num" id="batchPositive">0</div>
+                        <div>正面</div>
+                    </div>
+                    <div class="summary-card negative">
+                        <div class="num" id="batchNegative">0</div>
+                        <div>负面</div>
+                    </div>
+                </div>
+                <table class="batch-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 300px;">标题</th>
+                            <th style="width: 100px;">情感倾向</th>
+                            <th style="width: 150px;">置信度</th>
+                            <th>来源</th>
+                        </tr>
+                    </thead>
+                    <tbody id="batchTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="tab-content" id="importTab">
+            <h3 style="margin-bottom: 20px; color: #333;">CSV文件导入</h3>
+            <p style="margin-bottom: 20px; color: #666;">
+                请上传CSV文件，需包含 <code style="background: #f1f5f9; padding: 2px 6px; border-radius: 4px;">title</code> 
+                和 <code style="background: #f1f5f9; padding: 2px 6px; border-radius: 4px;">content</code> 列，
+                可选列：<code style="background: #f1f5f9; padding: 2px 6px; border-radius: 4px;">source</code>、
+                <code style="background: #f1f5f9; padding: 2px 6px; border-radius: 4px;">publish_date</code>
+            </p>
+            
+            <div class="file-upload" id="csvUpload">
+                <div class="file-upload-icon">📁</div>
+                <p>点击或拖拽CSV文件到此处上传</p>
+                <p style="font-size: 0.85rem; color: #9ca3af; margin-top: 5px;">支持 UTF-8 编码的 CSV 文件</p>
+                <input type="file" id="csvFile" accept=".csv">
+            </div>
+
+            <div id="csvPreview" style="display: none; margin-top: 20px;">
+                <h4 style="margin-bottom: 15px;">数据预览</h4>
+                <div class="batch-summary">
+                    <div class="summary-card total">
+                        <div class="num" id="csvTotal">0</div>
+                        <div>读取条数</div>
+                    </div>
+                </div>
+                <table class="batch-table">
+                    <thead>
+                        <tr>
+                            <th>标题</th>
+                            <th>内容预览</th>
+                            <th>来源</th>
+                            <th>发布日期</th>
+                        </tr>
+                    </thead>
+                    <tbody id="csvPreviewBody"></tbody>
+                </table>
+                <div style="margin-top: 20px; display: flex; gap: 10px;">
+                    <button class="btn btn-success" onclick="processCsv()">开始分析并保存</button>
+                    <button class="btn btn-warning" onclick="clearCsv()">清空重选</button>
+                </div>
+            </div>
+
+            <div class="loading" id="csvLoading">
+                <div class="spinner"></div>
+                <p>正在处理数据...</p>
+            </div>
+        </div>
+
+        <div class="tab-content" id="historyTab">
+            <h3 style="margin-bottom: 20px; color: #333;">历史数据回溯</h3>
+            
+            <div class="filter-row">
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label>情感筛选</label>
+                    <select id="filterSentiment">
+                        <option value="">全部</option>
+                        <option value="1">正面</option>
+                        <option value="0">负面</option>
+                    </select>
+                </div>
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label>开始日期</label>
+                    <input type="date" id="filterStartDate">
+                </div>
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label>结束日期</label>
+                    <input type="date" id="filterEndDate">
+                </div>
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label>关键词</label>
+                    <input type="text" id="filterKeyword" placeholder="搜索标题或内容">
+                </div>
+            </div>
+
+            <div style="margin-bottom: 20px;">
+                <button class="btn btn-primary" onclick="searchHistory()">搜索</button>
+                <button class="btn btn-warning" onclick="resetFilters()">重置</button>
+            </div>
+
+            <div id="historyLoading" class="loading" style="display: none;">
+                <div class="spinner"></div>
+                <p>加载中...</p>
+            </div>
+
+            <div id="historyEmpty" class="empty-state" style="display: none;">
+                <div class="empty-state-icon">📭</div>
+                <p>暂无历史数据</p>
+                <p style="font-size: 0.9rem; color: #9ca3af;">进行情感分析后数据将显示在此</p>
+            </div>
+
+            <table class="batch-table" id="historyTable" style="display: none;">
+                <thead>
+                    <tr>
+                        <th style="width: 60px;">ID</th>
+                        <th style="width: 250px;">标题</th>
+                        <th style="width: 300px;">内容预览</th>
+                        <th style="width: 80px;">情感</th>
+                        <th style="width: 100px;">置信度</th>
+                        <th style="width: 80px;">来源</th>
+                        <th style="width: 120px;">分析时间</th>
+                        <th style="width: 80px;">操作</th>
+                    </tr>
+                </thead>
+                <tbody id="historyTableBody"></tbody>
+            </table>
+
+            <div class="pagination" id="historyPagination"></div>
+        </div>
+
+        <div class="tab-content" id="modelTab">
+            <h3 style="margin-bottom: 20px; color: #333;">模型信息</h3>
+            
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; margin-bottom: 30px;">
+                <div class="stat-card" style="margin: 0;">
+                    <div class="value" id="modelType">-</div>
+                    <div class="label">模型类型</div>
+                </div>
+                <div class="stat-card" style="margin: 0;">
+                    <div class="value" id="vectorizerType">-</div>
+                    <div class="label">向量化方式</div>
+                </div>
+                <div class="stat-card" style="margin: 0;">
+                    <div class="value" id="featureCount">-</div>
+                    <div class="label">特征数量</div>
+                </div>
+                <div class="stat-card" style="margin: 0;">
+                    <div class="value" id="modelAlpha">-</div>
+                    <div class="label">平滑参数 α</div>
+                </div>
+            </div>
+
+            <h4 style="margin-bottom: 15px; color: #333;">模型解释</h4>
+            <div style="background: #f8fafc; padding: 20px; border-radius: 10px; margin-bottom: 30px;">
+                <p style="line-height: 1.8; color: #555;">
+                    <strong>朴素贝叶斯分类器（Naive Bayes）</strong> 基于贝叶斯定理，假设特征之间相互独立（朴素假设）。
+                    对于情感分类任务，模型会计算：<br><br>
+                    <code style="background: #eef2ff; padding: 10px; display: block; border-radius: 5px; font-family: monospace; margin: 10px 0;">
+P(正面|文本) = P(文本|正面) × P(正面) / P(文本)
+                    </code>
+                    <strong>TF-IDF（词频-逆文档频率）</strong> 用于衡量一个词对文档的重要程度：<br><br>
+                    <code style="background: #eef2ff; padding: 10px; display: block; border-radius: 5px; font-family: monospace; margin: 10px 0;">
+TF-IDF = TF × IDF = (词在文档中出现次数 / 文档总词数) × log(总文档数 / 包含该词的文档数)
+                    </code>
+                    <strong>优势：</strong>
+                    <ul style="margin-top: 10px; padding-left: 20px;">
+                        <li>训练速度快，适合小样本学习</li>
+                        <li>可解释性强，可以查看哪些词驱动了分类结果</li>
+                        <li>对噪声和无关特征的鲁棒性较好</li>
+                        <li>计算资源消耗低，适合本地部署演示</li>
+                    </ul>
+                </p>
+            </div>
+
+            <div class="keywords-grid">
+                <div class="keyword-list positive">
+                    <h4>正面关键词 Top 20</h4>
+                    <div id="positiveKeywords"></div>
+                </div>
+                <div class="keyword-list negative">
+                    <h4>负面关键词 Top 20</h4>
+                    <div id="negativeKeywords"></div>
+                </div>
+            </div>
+
+            <div style="margin-top: 30px;">
+                <button class="btn btn-warning" onclick="retrainModel()">重新训练模型</button>
+                <p style="margin-top: 10px; font-size: 0.9rem; color: #666;">
+                    提示：您可以在 data/train_data.csv 中添加自己的训练数据，然后点击重新训练
+                </p>
+            </div>
+
+            <div class="loading" id="modelLoading">
+                <div class="spinner"></div>
+                <p>模型训练中...</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="detailModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>新闻详情</h3>
+                <button class="modal-close" onclick="closeModal()">&times;</button>
+            </div>
+            <div id="modalContent"></div>
+        </div>
+    </div>
+
+    <script>
+        let pieChart, timelineChart;
+        let currentPage = 1;
+        let currentFilters = {};
+        let csvNewsList = [];
+
+        document.addEventListener('DOMContentLoaded', function() {
+            initCharts();
+            loadStatistics();
+            loadModelInfo();
+            
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+                    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+                    this.classList.add('active');
+                    document.getElementById(this.dataset.tab + 'Tab').classList.add('active');
+                    
+                    if (this.dataset.tab === 'history') {
+                        searchHistory();
+                    }
+                });
+            });
+
+            const csvUpload = document.getElementById('csvUpload');
+            const csvFile = document.getElementById('csvFile');
+
+            csvUpload.addEventListener('click', () => csvFile.click());
+            
+            csvUpload.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                csvUpload.classList.add('dragover');
+            });
+            
+            csvUpload.addEventListener('dragleave', () => {
+                csvUpload.classList.remove('dragover');
+            });
+            
+            csvUpload.addEventListener('drop', (e) => {
+                e.preventDefault();
+                csvUpload.classList.remove('dragover');
+                const files = e.dataTransfer.files;
+                if (files.length > 0 && files[0].name.endsWith('.csv')) {
+                    csvFile.files = files;
+                    handleCsvUpload(files[0]);
+                }
+            });
+
+            csvFile.addEventListener('change', (e) => {
+                if (e.target.files.length > 0) {
+                    handleCsvUpload(e.target.files[0]);
+                }
+            });
+
+            document.getElementById('filterSentiment').addEventListener('change', () => {
+                currentFilters.sentiment = document.getElementById('filterSentiment').value || null;
+            });
+            document.getElementById('filterStartDate').addEventListener('change', () => {
+                currentFilters.start_date = document.getElementById('filterStartDate').value || null;
+            });
+            document.getElementById('filterEndDate').addEventListener('change', () => {
+                currentFilters.end_date = document.getElementById('filterEndDate').value || null;
+            });
+            document.getElementById('filterKeyword').addEventListener('change', () => {
+                currentFilters.keyword = document.getElementById('filterKeyword').value || null;
+            });
+        });
+
+        function initCharts() {
+            pieChart = echarts.init(document.getElementById('pieChart'));
+            timelineChart = echarts.init(document.getElementById('timelineChart'));
+
+            const pieOption = {
+                tooltip: {
+                    trigger: 'item',
+                    formatter: '{b}: {c} ({d}%)'
+                },
+                legend: {
+                    orient: 'vertical',
+                    right: '5%',
+                    top: 'center'
+                },
+                series: [{
+                    type: 'pie',
+                    radius: ['40%', '70%'],
+                    center: ['40%', '50%'],
+                    avoidLabelOverlap: false,
+                    itemStyle: {
+                        borderRadius: 10,
+                        borderColor: '#fff',
+                        borderWidth: 2
+                    },
+                    label: {
+                        show: true,
+                        formatter: '{b}: {d}%'
+                    },
+                    emphasis: {
+                        label: {
+                            show: true,
+                            fontSize: 16,
+                            fontWeight: 'bold'
+                        }
+                    },
+                    data: [
+                        { value: 0, name: '正面', itemStyle: { color: '#10b981' } },
+                        { value: 0, name: '负面', itemStyle: { color: '#ef4444' } }
+                    ]
+                }]
+            };
+
+            const timelineOption = {
+                tooltip: {
+                    trigger: 'axis'
+                },
+                legend: {
+                    data: ['正面', '负面'],
+                    top: 0
+                },
+                grid: {
+                    left: '3%',
+                    right: '4%',
+                    bottom: '3%',
+                    top: '40px',
+                    containLabel: true
+                },
+                xAxis: {
+                    type: 'category',
+                    boundaryGap: false,
+                    data: []
+                },
+                yAxis: {
+                    type: 'value'
+                },
+                series: [
+                    {
+                        name: '正面',
+                        type: 'line',
+                        smooth: true,
+                        areaStyle: {
+                            color: 'rgba(16, 185, 129, 0.2)'
+                        },
+                        lineStyle: {
+                            color: '#10b981',
+                            width: 3
+                        },
+                        itemStyle: {
+                            color: '#10b981'
+                        },
+                        data: []
+                    },
+                    {
+                        name: '负面',
+                        type: 'line',
+                        smooth: true,
+                        areaStyle: {
+                            color: 'rgba(239, 68, 68, 0.2)'
+                        },
+                        lineStyle: {
+                            color: '#ef4444',
+                            width: 3
+                        },
+                        itemStyle: {
+                            color: '#ef4444'
+                        },
+                        data: []
+                    }
+                ]
+            };
+
+            pieChart.setOption(pieOption);
+            timelineChart.setOption(timelineOption);
+
+            window.addEventListener('resize', function() {
+                pieChart.resize();
+                timelineChart.resize();
+            });
+        }
+
+        async function loadStatistics() {
+            try {
+                const response = await fetch('/api/statistics');
+                const data = await response.json();
+
+                document.getElementById('totalCount').textContent = data.total;
+                document.getElementById('positiveCount').textContent = data.positive;
+                document.getElementById('negativeCount').textContent = data.negative;
+                document.getElementById('avgConfidence').textContent = (data.avg_confidence * 100).toFixed(1) + '%';
+
+                pieChart.setOption({
+                    series: [{
+                        data: [
+                            { value: data.positive, name: '正面', itemStyle: { color: '#10b981' } },
+                            { value: data.negative, name: '负面', itemStyle: { color: '#ef4444' } }
+                        ]
+                    }]
+                });
+
+                if (data.timeline && data.timeline.length > 0) {
+                    timelineChart.setOption({
+                        xAxis: {
+                            data: data.timeline.map(d => d.date)
+                        },
+                        series: [
+                            { data: data.timeline.map(d => d.positive) },
+                            { data: data.timeline.map(d => d.negative) }
+                        ]
+                    });
+                }
+            } catch (error) {
+                console.error('Error loading statistics:', error);
+            }
+        }
+
+        async function loadModelInfo() {
+            try {
+                const response = await fetch('/api/model_info');
+                const data = await response.json();
+
+                document.getElementById('modelType').textContent = data.model_type || 'N/A';
+                document.getElementById('vectorizerType').textContent = data.vectorizer_type || 'N/A';
+                document.getElementById('featureCount').textContent = data.feature_count || 'N/A';
+                document.getElementById('modelAlpha').textContent = data.alpha || 'N/A';
+
+                if (data.positive_keywords && data.positive_keywords.length > 0) {
+                    document.getElementById('positiveKeywords').innerHTML = data.positive_keywords
+                        .slice(0, 15)
+                        .map(k => `
+                            <div class="keyword-item">
+                                <span>${k.word}</span>
+                                <span style="color: #10b981;">${(k.probability * 100).toFixed(2)}%</span>
+                            </div>
+                        `).join('');
+                }
+
+                if (data.negative_keywords && data.negative_keywords.length > 0) {
+                    document.getElementById('negativeKeywords').innerHTML = data.negative_keywords
+                        .slice(0, 15)
+                        .map(k => `
+                            <div class="keyword-item">
+                                <span>${k.word}</span>
+                                <span style="color: #ef4444;">${(k.probability * 100).toFixed(2)}%</span>
+                            </div>
+                        `).join('');
+                }
+            } catch (error) {
+                console.error('Error loading model info:', error);
+            }
+        }
+
+        async function predictSingle() {
+            const title = document.getElementById('singleTitle').value.trim();
+            const content = document.getElementById('singleContent').value.trim();
+            const source = document.getElementById('singleSource').value.trim();
+            const publishDate = document.getElementById('singleDate').value;
+            const saveToDb = document.getElementById('saveToDb').checked;
+
+            if (!content && !title) {
+                alert('请输入新闻标题或内容');
+                return;
+            }
+
+            const resultBox = document.getElementById('singleResult');
+            resultBox.style.display = 'none';
+
+            try {
+                const response = await fetch('/api/predict', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        title: title,
+                        text: content,
+                        source: source,
+                        publish_date: publishDate || null,
+                        save: saveToDb
+                    })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    resultBox.className = 'result-box ' + (data.sentiment === 1 ? 'positive' : 'negative');
+                    resultBox.style.display = 'block';
+
+                    document.getElementById('singleResultTitle').textContent = 
+                        '分析结果：' + data.sentiment_text;
+                    
+                    const sentimentSpan = document.getElementById('singleSentiment');
+                    sentimentSpan.textContent = data.sentiment_text;
+                    sentimentSpan.className = 'sentiment-badge ' + (data.sentiment === 1 ? 'positive' : 'negative');
+
+                    document.getElementById('singleConfidence').textContent = 
+                        (data.confidence * 100).toFixed(2) + '%';
+                    
+                    document.getElementById('singleConfidenceBar').style.width = 
+                        (data.confidence * 100) + '%';
+                    
+                    document.getElementById('singleProcessed').textContent = data.processed || '无';
+
+                    if (saveToDb) {
+                        loadStatistics();
+                    }
+                } else {
+                    alert('分析失败：' + (data.error || '未知错误'));
+                }
+            } catch (error) {
+                alert('请求失败：' + error.message);
+            }
+        }
+
+        async function predictBatch() {
+            const input = document.getElementById('batchInput').value.trim();
+            const saveToDb = document.getElementById('batchSaveToDb').checked;
+
+            if (!input) {
+                alert('请输入新闻数据');
+                return;
+            }
+
+            const lines = input.split('\n').filter(line => line.trim());
+            const newsList = lines.map(line => {
+                const parts = line.split('|');
+                return {
+                    title: parts[0]?.trim() || '',
+                    content: parts[1]?.trim() || parts[0]?.trim() || '',
+                    source: parts[2]?.trim() || '',
+                    publish_date: parts[3]?.trim() || null
+                };
+            }).filter(n => n.content || n.title);
+
+            if (newsList.length === 0) {
+                alert('未解析到有效新闻数据');
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/batch_predict', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        news: newsList,
+                        save: saveToDb
+                    })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    document.getElementById('batchResult').style.display = 'block';
+                    document.getElementById('batchTotal').textContent = data.total;
+                    document.getElementById('batchPositive').textContent = data.positive_count;
+                    document.getElementById('batchNegative').textContent = data.negative_count;
+
+                    const tbody = document.getElementById('batchTableBody');
+                    tbody.innerHTML = data.results.map(r => `
+                        <tr>
+                            <td>${r.title || '无标题'}</td>
+                            <td><span class="sentiment-badge ${r.sentiment === 1 ? 'positive' : 'negative'}">${r.sentiment_text}</span></td>
+                            <td>
+                                <div style="display: flex; align-items: center; gap: 8px;">
+                                    <div style="flex: 1; height: 8px; background: #e5e7eb; border-radius: 4px; overflow: hidden;">
+                                        <div style="height: 100%; width: ${r.confidence * 100}%; background: ${r.sentiment === 1 ? '#10b981' : '#ef4444'}; border-radius: 4px;"></div>
+                                    </div>
+                                    <span>${(r.confidence * 100).toFixed(1)}%</span>
+                                </div>
+                            </td>
+                            <td>${r.source || '-'}</td>
+                        </tr>
+                    `).join('');
+
+                    if (saveToDb) {
+                        loadStatistics();
+                    }
+                } else {
+                    alert('分析失败：' + (data.error || '未知错误'));
+                }
+            } catch (error) {
+                alert('请求失败：' + error.message);
+            }
+        }
+
+        function handleCsvUpload(file) {
+            const formData = new FormData();
+            formData.append('file', file);
+
+            document.getElementById('csvLoading').style.display = 'block';
+            document.getElementById('csvPreview').style.display = 'none';
+
+            fetch('/api/import_csv', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                document.getElementById('csvLoading').style.display = 'none';
+                
+                if (data.error) {
+                    alert('导入失败：' + data.error);
+                    return;
+                }
+
+                csvNewsList = data.news_list;
+                document.getElementById('csvTotal').textContent = csvNewsList.length;
+
+                const previewBody = document.getElementById('csvPreviewBody');
+                previewBody.innerHTML = csvNewsList.slice(0, 10).map(n => `
+                    <tr>
+                        <td>${n.title || '-'}</td>
+                        <td>${(n.content || '').substring(0, 50)}${n.content?.length > 50 ? '...' : ''}</td>
+                        <td>${n.source || '-'}</td>
+                        <td>${n.publish_date || '-'}</td>
+                    </tr>
+                `).join('');
+
+                document.getElementById('csvPreview').style.display = 'block';
+            })
+            .catch(error => {
+                document.getElementById('csvLoading').style.display = 'none';
+                alert('上传失败：' + error.message);
+            });
+        }
+
+        async function processCsv() {
+            if (csvNewsList.length === 0) {
+                alert('没有可处理的数据');
+                return;
+            }
+
+            document.getElementById('csvLoading').style.display = 'block';
+
+            try {
+                const response = await fetch('/api/batch_predict', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        news: csvNewsList,
+                        save: true
+                    })
+                });
+
+                const data = await response.json();
+                document.getElementById('csvLoading').style.display = 'none';
+
+                if (response.ok) {
+                    alert(`处理完成！共 ${data.total} 条，正面 ${data.positive_count} 条，负面 ${data.negative_count} 条`);
+                    clearCsv();
+                    loadStatistics();
+                } else {
+                    alert('处理失败：' + (data.error || '未知错误'));
+                }
+            } catch (error) {
+                document.getElementById('csvLoading').style.display = 'none';
+                alert('请求失败：' + error.message);
+            }
+        }
+
+        function clearCsv() {
+            csvNewsList = [];
+            document.getElementById('csvFile').value = '';
+            document.getElementById('csvPreview').style.display = 'none';
+        }
+
+        async function searchHistory() {
+            const params = new URLSearchParams();
+            params.append('page', currentPage);
+            params.append('per_page', 10);
+
+            if (currentFilters.sentiment !== undefined && currentFilters.sentiment !== null) {
+                params.append('sentiment', currentFilters.sentiment);
+            }
+            if (currentFilters.start_date) {
+                params.append('start_date', currentFilters.start_date);
+            }
+            if (currentFilters.end_date) {
+                params.append('end_date', currentFilters.end_date);
+            }
+            if (currentFilters.keyword) {
+                params.append('keyword', currentFilters.keyword);
+            }
+
+            document.getElementById('historyLoading').style.display = 'block';
+            document.getElementById('historyTable').style.display = 'none';
+            document.getElementById('historyEmpty').style.display = 'none';
+
+            try {
+                const response = await fetch('/api/news?' + params.toString());
+                const data = await response.json();
+
+                document.getElementById('historyLoading').style.display = 'none';
+
+                if (data.error) {
+                    console.error('Error:', data.error);
+                    return;
+                }
+
+                if (data.total === 0) {
+                    document.getElementById('historyEmpty').style.display = 'block';
+                    document.getElementById('historyPagination').innerHTML = '';
+                    return;
+                }
+
+                document.getElementById('historyTable').style.display = 'table';
+
+                const tbody = document.getElementById('historyTableBody');
+                tbody.innerHTML = data.data.map(n => `
+                    <tr>
+                        <td>${n.id}</td>
+                        <td>${n.title || '-'}</td>
+                        <td>${n.content}</td>
+                        <td><span class="sentiment-badge ${n.sentiment === 1 ? 'positive' : 'negative'}">${n.sentiment_text}</span></td>
+                        <td>${(n.confidence * 100).toFixed(1)}%</td>
+                        <td>${n.source || '-'}</td>
+                        <td>${n.created_at}</td>
+                        <td>
+                            <button style="background: none; border: none; color: #6366f1; cursor: pointer;" onclick="viewDetail(${n.id})">详情</button>
+                        </td>
+                    </tr>
+                `).join('');
+
+                renderPagination(data.total_pages, data.page);
+            } catch (error) {
+                document.getElementById('historyLoading').style.display = 'none';
+                console.error('Error:', error);
+            }
+        }
+
+        function renderPagination(totalPages, currentPage) {
+            const pagination = document.getElementById('historyPagination');
+            let html = '';
+
+            html += `<button ${currentPage <= 1 ? 'disabled' : ''} onclick="goToPage(${currentPage - 1})">上一页</button>`;
+
+            const startPage = Math.max(1, currentPage - 2);
+            const endPage = Math.min(totalPages, currentPage + 2);
+
+            for (let i = startPage; i <= endPage; i++) {
+                html += `<button class="${i === currentPage ? 'active' : ''}" onclick="goToPage(${i})">${i}</button>`;
+            }
+
+            html += `<button ${currentPage >= totalPages ? 'disabled' : ''} onclick="goToPage(${currentPage + 1})">下一页</button>`;
+
+            pagination.innerHTML = html;
+        }
+
+        function goToPage(page) {
+            currentPage = page;
+            searchHistory();
+        }
+
+        function resetFilters() {
+            currentFilters = {};
+            currentPage = 1;
+            document.getElementById('filterSentiment').value = '';
+            document.getElementById('filterStartDate').value = '';
+            document.getElementById('filterEndDate').value = '';
+            document.getElementById('filterKeyword').value = '';
+            searchHistory();
+        }
+
+        async function viewDetail(id) {
+            try {
+                const response = await fetch('/api/news/' + id);
+                const data = await response.json();
+
+                if (data.error) {
+                    alert('获取详情失败：' + data.error);
+                    return;
+                }
+
+                const modalContent = document.getElementById('modalContent');
+                modalContent.innerHTML = `
+                    <div style="margin-bottom: 20px;">
+                        <strong style="color: #666;">标题：</strong>
+                        <h4 style="margin-top: 5px; color: #333;">${data.title}</h4>
+                    </div>
+                    <div style="margin-bottom: 20px;">
+                        <strong style="color: #666;">内容：</strong>
+                        <p style="margin-top: 5px; line-height: 1.8; color: #555;">${data.content || '-'}</p>
+                    </div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 20px;">
+                        <div>
+                            <strong style="color: #666;">情感倾向：</strong>
+                            <span class="sentiment-badge ${data.sentiment === 1 ? 'positive' : 'negative'}" style="margin-left: 8px;">${data.sentiment_text}</span>
+                        </div>
+                        <div>
+                            <strong style="color: #666;">置信度：</strong>
+                            <span style="margin-left: 8px; color: ${data.sentiment === 1 ? '#10b981' : '#ef4444'}; font-weight: bold;">${(data.confidence * 100).toFixed(2)}%</span>
+                        </div>
+                        <div>
+                            <strong style="color: #666;">来源：</strong>
+                            <span style="margin-left: 8px;">${data.source || '-'}</span>
+                        </div>
+                        <div>
+                            <strong style="color: #666;">发布日期：</strong>
+                            <span style="margin-left: 8px;">${data.publish_date || '-'}</span>
+                        </div>
+                    </div>
+                    <div style="margin-top: 20px; padding-top: 20px; border-top: 1px solid #e5e7eb;">
+                        <strong style="color: #666;">分词处理结果（用于模型分析）：</strong>
+                        <p style="margin-top: 8px; padding: 10px; background: #f8fafc; border-radius: 5px; font-size: 0.9rem; color: #555; line-height: 1.6;">
+                            ${data.processed_text || '无'}
+                        </p>
+                    </div>
+                    <div style="margin-top: 20px; padding-top: 20px; border-top: 1px solid #e5e7eb;">
+                        <strong style="color: #666;">分析时间：</strong>
+                        <span style="margin-left: 8px; color: #999; font-size: 0.9rem;">${data.created_at}</span>
+                    </div>
+                `;
+
+                document.getElementById('detailModal').classList.add('active');
+            } catch (error) {
+                alert('请求失败：' + error.message);
+            }
+        }
+
+        function closeModal() {
+            document.getElementById('detailModal').classList.remove('active');
+        }
+
+        document.getElementById('detailModal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeModal();
+            }
+        });
+
+        async function retrainModel() {
+            if (!confirm('确定要重新训练模型吗？这可能需要一些时间。')) {
+                return;
+            }
+
+            document.getElementById('modelLoading').style.display = 'block';
+
+            try {
+                const response = await fetch('/api/retrain', { method: 'POST' });
+                const data = await response.json();
+
+                document.getElementById('modelLoading').style.display = 'none';
+
+                if (response.ok) {
+                    alert('模型重新训练完成！');
+                    loadModelInfo();
+                } else {
+                    alert('训练失败：' + (data.error || '未知错误'));
+                }
+            } catch (error) {
+                document.getElementById('modelLoading').style.display = 'none';
+                alert('请求失败：' + error.message);
+            }
+        }
+    </script>
+</body>
+</html>
